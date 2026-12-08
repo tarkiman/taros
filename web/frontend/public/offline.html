@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TarOS</title>
+    <style>
+      body { margin: 0; min-height: 100vh; display: grid; place-content: center; gap: 12px; text-align: center;
+        padding: 24px; font-family: system-ui, sans-serif; background: #0f1115; color: #e6e8eb; }
+      p { margin: 0; color: #9aa0a8; }
+      button { justify-self: center; padding: 10px 24px; border: 0; border-radius: 8px; background: #4da3ff; color: #fff; font-size: 1rem; }
+    </style>
+  </head>
+  <body>
+    <h1 id="title">Can't reach TarOS</h1>
+    <p id="body">Check this device's network connection and that the server is running.</p>
+    <button id="retry" onclick="location.reload()">Try again</button>
+    <script>
+      if (localStorage.getItem('tk-locale') === 'id') {
+        document.documentElement.lang = 'id'
+        document.getElementById('title').textContent = 'TarOS tidak terjangkau'
+        document.getElementById('body').textContent = 'Periksa koneksi jaringan perangkat ini dan pastikan server menyala.'
+        document.getElementById('retry').textContent = 'Coba lagi'
+      }
+    </script>
+  </body>
+</html>

@@ -204,6 +204,13 @@ function toggleMute() {
   -webkit-backdrop-filter: blur(20px);
 }
 
+/* Sit above AppShell's bottom navigation on narrow screens. */
+@media (max-width: 768px) {
+  .mini-player {
+    bottom: var(--bottom-nav-height);
+  }
+}
+
 /* Thin full-width seek bar along the very top edge of the bar — styled as
    a plain range input rather than a custom-built scrubber, but visually
    reduced to just a track+thumb so it reads as a progress line. */

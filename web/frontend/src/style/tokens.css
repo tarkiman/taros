@@ -8,6 +8,7 @@
    logs/editor — using it for body text everywhere was the #1 reason the
    old UI read as "plain"/spreadsheet-like instead of a polished dashboard. */
 :root {
+  --bottom-nav-height: 56px;
   --bg: #0f1115;
   --surface: #171a20;
   --surface-raised: #1e222a;
