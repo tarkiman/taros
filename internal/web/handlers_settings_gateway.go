@@ -195,6 +195,12 @@ func (s *Server) handleSettingsGatewaySave(w http.ResponseWriter, r *http.Reques
 		writeJSONError(w, http.StatusForbidden, apierr.WrongPassword, "password salah", nil) // 403: see handleSettingsTerminal
 		return
 	}
+	// Forwards only run while the gateway is on; turning it off with a protected
+	// relay would cut the central side off.
+	if !g.Enabled && s.deps.Forwarder != nil && len(s.deps.Forwarder.Status()) > 0 {
+		writeJSONError(w, http.StatusConflict, apierr.GatewayForwardsActive, "masih ada penerus aktif", nil)
+		return
+	}
 	if err := config.SetGateway(s.deps.ConfigPath, g); err != nil {
 		writeJSONError(w, http.StatusInternalServerError, apierr.GatewaySaveFailed, err.Error(), map[string]any{"detail": err.Error()})
 		return

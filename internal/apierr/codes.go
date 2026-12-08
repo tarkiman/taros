@@ -250,4 +250,15 @@ const (
 	GatewayGo2rtcFailed   = "gateway_go2rtc_failed" // params: detail
 	GatewayScanBusy       = "gateway_scan_busy"
 	GatewayScanFailed     = "gateway_scan_failed" // params: detail
+
+	// Gateway access control (stage 3).
+	GatewayForwardName     = "gateway_forward_name"
+	GatewayForwardPort     = "gateway_forward_port"
+	GatewayForwardTarget   = "gateway_forward_target"
+	GatewayForwardAllow    = "gateway_forward_allow"
+	GatewayForwardLimit    = "gateway_forward_limit"
+	GatewayForwardNotFound = "gateway_forward_not_found"
+	GatewayForwardsActive  = "gateway_forwards_active"
+	GatewayProtectBlocked  = "gateway_protect_blocked" // params: detail
+	GatewayProtectFailed   = "gateway_protect_failed"
 )

@@ -280,6 +280,18 @@ sendiri, dan alasan tahap 3 (kendali akses) direncanakan; API go2rtc sendiri tid
 tetap harus diikat ke `127.0.0.1` (default di `nvr/deploy/gateway`). Semua akun dashboard bisa mengelola
 relay (TarOS belum punya role).
 
+### Gerbang lokasi (kendali akses)
+
+- Penerus hanya mendengarkan di alamat ZeroTier (`zt*`), tidak pernah di `0.0.0.0` atau LAN, dan
+  memeriksa alamat sumber terhadap daftar izin. Daftar izin per IP bergantung pada ZeroTier yang
+  mengikat alamat ke anggota: admin jaringan ZeroTier tetap bisa memberikan IP itu ke perangkat lain.
+- Tujuan dibatasi ke IPv4 privat di luar subnet ZeroTier; localhost ditolak agar API go2rtc yang tanpa
+  password tidak pernah terbuka.
+- Relay yang dilindungi tetap meminta login RTSP (diuji lewat penerus: tanpa/salah password = 401).
+  Alamat `docker0` masih bisa dicapai perangkat LAN yang sengaja membuat rute ke sana; yang menahannya
+  adalah login RTSP, bukan daftar izin.
+- Perubahan butuh password dashboard dan dicatat di log.
+
 ### Drive eksternal (auto-mount)
 
 Fitur ini menjalankan `mount`/`umount` sebagai root atas perangkat yang dicolok orang, jadi pagarnya

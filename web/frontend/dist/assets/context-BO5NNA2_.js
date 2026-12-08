@@ -1,1 +1,0 @@
-import{Gt as e}from"./auth-CI0iIuw6.js";var t=e(`n-message-api`),n=e(`n-message-provider`);export{n,t};

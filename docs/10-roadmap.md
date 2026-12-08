@@ -2324,6 +2324,14 @@ publik tanpa sesi) dan end-to-end Chromium headless 390 px di instance sementara
 installability, halaman offline muncul saat server mati, desktop tidak berubah). Belum diuji di
 perangkat Android fisik lewat HTTPS.
 
+### Gerbang lokasi: kendali akses (tahap 3 dari 4)
+
+Penerus TCP ber-daftar-izin di alamat ZeroTier dan tombol **Lindungi relay** (go2rtc pindah ke alamat
+`docker0`, bukan localhost seperti rencana awal, agar password RTSP tetap berlaku). Diuji: unit
+(izin/tolak/cabut, validasi, handler), integrasi ke go2rtc 1.9.14 sementara di Pi dengan ZeroTier asli
+(protect, 401 tanpa password, unprotect, rollback; sumber `ffmpeg:` terbukti rusak bila RTSP bukan di
+localhost, maka ditolak), dan end-to-end browser 390 px. Belum diuji di `pipit` maupun dengan NVR asli.
+
 ## Fase 6 — Opsional / Masa Depan (di luar scope awal)
 
 Tidak dikerjakan kecuali kebutuhan berubah — dicatat di sini supaya keputusan arsitektur

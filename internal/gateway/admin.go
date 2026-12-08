@@ -254,6 +254,11 @@ func (a *Admin) SetRTSPLogin(ctx context.Context, username, password string) err
 // setRTSPLogin rewrites rtsp.username and rtsp.password in a go2rtc.yaml document,
 // adding the rtsp: section or the keys when missing.
 func setRTSPLogin(raw []byte, username, password string) ([]byte, error) {
+	return setRTSPValues(raw, map[string]string{"username": username, "password": password})
+}
+
+// setRTSPValues sets keys of the rtsp: section, keeping comments and everything else.
+func setRTSPValues(raw []byte, values map[string]string) ([]byte, error) {
 	var doc yaml.Node
 	if err := yaml.Unmarshal(raw, &doc); err != nil {
 		return nil, fmt.Errorf("go2rtc.yaml: %w", err)
@@ -272,8 +277,11 @@ func setRTSPLogin(raw []byte, username, password string) ([]byte, error) {
 	if rtsp.Kind != yaml.MappingNode {
 		return nil, errors.New("go2rtc.yaml: rtsp is not a mapping")
 	}
-	setScalar(rtsp, "username", username)
-	setScalar(rtsp, "password", password)
+	for _, key := range []string{"listen", "username", "password"} {
+		if v, ok := values[key]; ok {
+			setScalar(rtsp, key, v)
+		}
+	}
 	var buf bytes.Buffer
 	enc := yaml.NewEncoder(&buf)
 	enc.SetIndent(2)
