@@ -6,6 +6,7 @@
 /config.yaml
 /credentials.yaml
 /notify.yaml
+/boots.yaml
 
 # Build-once JS bundling (see scripts/codemirror-build) — only the
 # committed output in web/static/js/vendor/ ships, not node_modules.
