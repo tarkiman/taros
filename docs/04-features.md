@@ -1904,3 +1904,20 @@ TarOS yang membuka pintunya hanya untuk IP ZeroTier yang diizinkan, plus forward
 perangkat non-kamera di lokasi itu (halaman admin kamera, router, NAS); (4) integrasi NVR — token
 API agar NVR bisa menambah kamera dari gerbang, memindai LAN lokasi lain, dan menerima password RTSP
 baru otomatis setelah rotasi.
+
+## 4.19 Pasang sebagai Aplikasi (PWA)
+
+TarOS bisa dipasang di layar utama ponsel dan terbuka di jendela sendiri, tanpa bilah alamat.
+
+- `manifest.webmanifest` + ikon (termasuk *maskable* untuk Android), warna status bar mengikuti tema.
+- **Hanya lewat HTTPS** (atau `localhost`). Lewat `http://<ip-lan>` browser hanya membuat pintasan yang
+  terbuka di tab biasa; kartu **Settings > Pasang aplikasi** menjelaskan keadaan yang sedang berlaku.
+- Service worker sengaja **tidak meng-cache aplikasi maupun API**: hanya halaman "TarOS tidak
+  terjangkau". Self-update tidak pernah tertutup salinan lama, dan tidak ada data login tertinggal.
+- Di layar sempit (≤768 px) menu pindah ke bilah bawah yang bisa digeser.
+
+HTTPS tidak disediakan oleh TarOS sendiri; pakai reverse proxy atau tunnel (mis. Cloudflare Tunnel ke
+`http://localhost:8090`). **Membuat TarOS bisa diakses dari internet memberi siapa pun yang lolos login
+kendali atas server**: lindungi dengan lapisan akses di depan (mis. Cloudflare Access) dan aktifkan TOTP.
+Cookie sesi saat ini tidak diberi flag `Secure` bila TLS diakhiri di proxy, dan pembatas percobaan login
+menghitung per alamat proxy, bukan per klien.

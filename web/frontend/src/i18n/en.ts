@@ -155,6 +155,14 @@ const en = {
   },
   settings: {
     title: 'Settings',
+    pwa: {
+      title: 'Install app',
+      installed: 'TarOS is running as an installed app.',
+      needHttps: 'This page is served over plain HTTP, so the browser can only add a shortcut that opens in a browser tab. Open TarOS through an HTTPS address to install it as an app.',
+      ready: 'Add TarOS to this device so it opens in its own window, without the address bar.',
+      install: 'Install TarOS',
+      manual: 'Open the browser menu and choose "Install app" or "Add to Home screen". If TarOS is already installed, open it from its icon.',
+    },
     terminalStatusFailed: 'Failed to read Terminal status.',
     saveSettingsFailed: 'Failed to save settings.',
     terminalDesc: 'Real shell access from the dashboard',

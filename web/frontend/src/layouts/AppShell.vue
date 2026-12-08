@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { NLayout, NLayoutHeader, NLayoutContent, NIcon, NButton, NPopover, NSpin } from 'naive-ui'
 import { LayoutDashboard, Box, Server, FolderOpen, SquareTerminal, LogOut, Sun, Moon, MonitorCog, CloudDownload, CircleCheck, CircleAlert, Cpu, Settings, HardDrive, Share2, Network } from '@lucide/vue'
@@ -21,6 +21,7 @@ const diskAnalysis = useDiskAnalysisStore()
 const gatewayStore = useGatewayStore()
 const player = usePlayerStore()
 const router = useRouter()
+const route = useRoute()
 const { mode: themeMode, setMode: setThemeMode } = useThemeMode()
 
 const THEME_CYCLE: ThemeMode[] = ['system', 'light', 'dark']
@@ -49,6 +50,15 @@ const navLinks = computed(() => {
   links.push({ to: '/settings', label: t('nav.settings'), icon: Settings })
   return links
 })
+
+// Keep the current page's tab visible in the scrolling bottom bar. navLinks is
+// watched too: optional pages appear after their status has loaded.
+const bottomNav = ref<HTMLElement | null>(null)
+function revealActiveTab() {
+  bottomNav.value?.querySelector('.active')?.scrollIntoView({ block: 'nearest', inline: 'center' })
+}
+watch([() => route.path, navLinks], revealActiveTab, { flush: 'post' })
+onMounted(revealActiveTab)
 
 onMounted(() => {
   terminal.ensureLoaded()
@@ -135,7 +145,7 @@ async function waitForRestartThenReload() {
     <div class="app-blob b"></div>
     <div class="app-blob c"></div>
   </div>
-  <NLayout style="height: 100vh; position: relative; z-index: 1">
+  <NLayout class="shell">
     <NLayoutHeader bordered class="topbar">
       <RouterLink to="/" class="brand">TarOS</RouterLink>
       <nav class="top-nav" :aria-label="t('nav.mainNav')">
@@ -230,9 +240,24 @@ async function waitForRestartThenReload() {
       <footer class="app-foot">{{ t('nav.footer') }}</footer>
     </NLayoutContent>
   </NLayout>
+  <!-- Narrow screens: a bottom bar with labels, like a phone app. It sits
+       outside the header, whose backdrop-filter would trap position: fixed. -->
+  <nav ref="bottomNav" class="bottom-nav" :aria-label="t('nav.mainNav')">
+    <RouterLink v-for="link in navLinks" :key="link.to" :to="link.to" class="bottom-nav-item" active-class="active">
+      <NIcon :component="link.icon" size="20" />
+      <span>{{ link.label }}</span>
+    </RouterLink>
+  </nav>
 </template>
 
 <style scoped>
+.shell {
+  height: 100vh;
+  height: 100dvh;
+  position: relative;
+  z-index: 1;
+}
+
 .topbar {
   display: flex;
   align-items: center;
@@ -286,6 +311,10 @@ async function waitForRestartThenReload() {
 
 .spacer {
   flex: 1;
+}
+
+.bottom-nav {
+  display: none;
 }
 
 .user {
@@ -366,6 +395,7 @@ async function waitForRestartThenReload() {
 .content {
   padding: var(--space-5);
   height: calc(100vh - 56px);
+  height: calc(100dvh - 56px);
   overflow: auto;
   transition: padding-bottom var(--transition-base);
 }
@@ -394,12 +424,50 @@ async function waitForRestartThenReload() {
     padding: var(--space-3);
   }
 
-  .nav-label {
+  .top-nav {
     display: none;
   }
 
-  .top-nav-item {
-    padding: var(--space-2);
+  .content {
+    height: calc(100vh - 56px - var(--bottom-nav-height));
+    height: calc(100dvh - 56px - var(--bottom-nav-height));
+  }
+
+  .bottom-nav {
+    display: flex;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 240;
+    height: var(--bottom-nav-height);
+    overflow-x: auto;
+    scrollbar-width: none;
+    background: var(--glass-strong);
+    border-top: 1px solid var(--glass-border);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+  }
+  .bottom-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Basis chosen so a sixth item peeks in at 390px, hinting at the scroll. */
+  .bottom-nav-item {
+    flex: 1 0 70px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    color: var(--text-muted);
+    text-decoration: none;
+    font-size: 0.68rem;
+    white-space: nowrap;
+  }
+  .bottom-nav-item.active {
+    color: var(--accent);
+    font-weight: 600;
   }
 
   .hide-narrow {

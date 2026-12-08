@@ -32,6 +32,8 @@ watch(
   isDark,
   (dark) => {
     document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+    // Colours the installed app's status bar to match the chosen theme.
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0f1115' : '#f4f5f7')
   },
   { immediate: true },
 )

@@ -8,6 +8,11 @@
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='10' fill='%234da3ff'/%3E%3C/svg%3E"
     />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- use-credentials: without it the manifest request carries no cookies, so
+         an authenticating proxy (e.g. Cloudflare Access) would block it. -->
+    <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials" />
+    <meta name="theme-color" content="#0f1115" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <title>TarOS</title>
     <script>
       // Resolves the theme synchronously before first paint, so there's no

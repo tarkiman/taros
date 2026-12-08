@@ -2316,6 +2316,14 @@ ubah menjaga password, Xiaomi terkunci, rotasi 403/200 + no-store, gerbang mati 
 lain 401 dari IP non-loopback), dan end-to-end browser headless (desktop + 390 px) pada instance TarOS
 sementara. Belum diuji di `pipit` sendiri.
 
+### PWA: pasang di ponsel
+
+Manifest, ikon, service worker khusus halaman offline, kartu **Settings > Pasang aplikasi**, dan bilah
+menu bawah di layar sempit (sebelumnya hanya 3 menu terlihat di lebar 390 px). Diuji: unit (file PWA
+publik tanpa sesi) dan end-to-end Chromium headless 390 px di instance sementara (tanpa error
+installability, halaman offline muncul saat server mati, desktop tidak berubah). Belum diuji di
+perangkat Android fisik lewat HTTPS.
+
 ## Fase 6 — Opsional / Masa Depan (di luar scope awal)
 
 Tidak dikerjakan kecuali kebutuhan berubah — dicatat di sini supaya keputusan arsitektur

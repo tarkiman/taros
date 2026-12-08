@@ -198,6 +198,11 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /disk-analysis", s.serveSPA)
 	mux.HandleFunc("GET /settings", s.serveSPA)
 	mux.Handle("GET /assets/", spaAssets)
+	// PWA files, public like the shell: the browser fetches them before login.
+	mux.HandleFunc("GET /manifest.webmanifest", serveSPAFile("application/manifest+json"))
+	mux.HandleFunc("GET /sw.js", serveSPAFile("text/javascript; charset=utf-8"))
+	mux.HandleFunc("GET /offline.html", serveSPAFile("text/html; charset=utf-8"))
+	mux.Handle("GET /icons/", spaAssets)
 
 	mux.HandleFunc("POST /api/auth/login", s.handleAuthLogin)
 	mux.HandleFunc("GET /api/auth/session", s.handleAuthSession)

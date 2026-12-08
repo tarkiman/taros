@@ -8,6 +8,7 @@ import AppShell from '../layouts/AppShell.vue'
 import BootHistoryCard from '../components/BootHistoryCard.vue'
 import WifiCard from '../components/WifiCard.vue'
 import ChangePasswordCard from '../components/ChangePasswordCard.vue'
+import InstallAppCard from '../components/InstallAppCard.vue'
 import ResetPasswordModal from '../components/ResetPasswordModal.vue'
 import StorageSettingsCard from '../components/StorageSettingsCard.vue'
 import ContainerShellCard from '../components/ContainerShellCard.vue'
@@ -716,6 +717,8 @@ async function sendNotifyTest() {
         </NCard>
 
         <ChangePasswordCard />
+
+        <InstallAppCard />
 
         <NCard embedded size="small" :title="t('settings.usersTitle')" style="margin-top: 16px">
           <NSpace vertical :size="12">

@@ -156,6 +156,14 @@ export default {
   },
   settings: {
     title: 'Pengaturan',
+    pwa: {
+      title: 'Pasang aplikasi',
+      installed: 'TarOS sedang berjalan sebagai aplikasi terpasang.',
+      needHttps: 'Halaman ini disajikan lewat HTTP biasa, jadi browser hanya bisa membuat pintasan yang terbuka di tab browser. Buka TarOS lewat alamat HTTPS agar bisa dipasang sebagai aplikasi.',
+      ready: 'Pasang TarOS di perangkat ini agar terbuka di jendela sendiri, tanpa bilah alamat.',
+      install: 'Pasang TarOS',
+      manual: 'Buka menu browser lalu pilih "Instal aplikasi" atau "Tambahkan ke layar utama". Jika TarOS sudah terpasang, buka lewat ikonnya.',
+    },
     terminalStatusFailed: 'Gagal membaca status Terminal.',
     saveSettingsFailed: 'Gagal mengubah pengaturan.',
     terminalDesc: 'Akses shell sungguhan lewat dashboard',

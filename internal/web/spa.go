@@ -4,6 +4,7 @@ import (
 	"io/fs"
 	"log/slog"
 	"net/http"
+	"strings"
 
 	assets "github.com/tarkiman/taros/web"
 )
@@ -34,4 +35,14 @@ func (s *Server) serveSPA(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Write(data)
+}
+
+// serveSPAFile serves one file from the root of the build output under its
+// request path. no-cache because these names carry no content hash.
+func serveSPAFile(contentType string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", contentType)
+		w.Header().Set("Cache-Control", "no-cache")
+		http.ServeFileFS(w, r, spaDist, strings.TrimPrefix(r.URL.Path, "/"))
+	}
 }
