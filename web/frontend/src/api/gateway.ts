@@ -168,3 +168,37 @@ export const relayApi = {
     api.post<ScanStreams>('/api/gateway/scan/streams', { ip, port, xaddr, username, password }),
   rotateLogin: (username: string, password: string) => api.post<RTSPLoginResult>('/api/gateway/rtsp-login', { username, password }),
 }
+
+// Gateway stage 3 (internal/web/handlers_gateway_access.go): who may reach the site.
+export interface ForwardStatus {
+  name: string
+  port: number
+  target: string
+  allow: string[]
+  listening: string[]
+  error?: string
+  clients: string[]
+  denied: number
+  lastDenied?: string
+}
+
+export interface AccessStatus {
+  protected: boolean
+  rtspListen: string
+  blocker?: 'remote_go2rtc' | 'no_zerotier' | 'no_bridge' | 'no_login' | 'local_sources'
+  go2rtcError?: string
+  zerotierIp?: string
+  forwards: ForwardStatus[]
+  suggestedAllow: string[]
+}
+
+const forwardPath = (name: string) => `/api/gateway/access/forwards/${encodeURIComponent(name)}`
+
+export const accessApi = {
+  status: () => api.get<AccessStatus>('/api/gateway/access'),
+  putForward: (name: string, fw: { port: number; target: string; allow: string[] }, password: string) =>
+    api.put<{ name: string }>(forwardPath(name), { ...fw, password }),
+  removeForward: (name: string, password: string) => api.post<void>(`${forwardPath(name)}/delete`, { password }),
+  protect: (allow: string[], password: string) => api.post<{ protected: boolean }>('/api/gateway/access/protect', { allow, password }),
+  unprotect: (password: string) => api.post<{ protected: boolean }>('/api/gateway/access/unprotect', { password }),
+}

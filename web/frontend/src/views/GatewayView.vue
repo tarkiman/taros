@@ -9,6 +9,7 @@ import { gatewayApi, relayApi, type GatewayStatus, type LanDevice, type Relay, t
 import RelayFormModal, { type RelayPreset } from '../components/gateway/RelayFormModal.vue'
 import CameraScanModal from '../components/gateway/CameraScanModal.vue'
 import RtspLoginCard from '../components/gateway/RtspLoginCard.vue'
+import AccessCard from '../components/gateway/AccessCard.vue'
 
 // Location gateway (internal/gateway, docs/04-features.md §4.18): the ZeroTier link,
 // the go2rtc relays (device in → central out), the site's LAN devices and the uplink,
@@ -240,6 +241,8 @@ const deviceColumns = computed<DataTableColumns<LanDevice>>(() => [
         </NCard>
 
         <RtspLoginCard v-if="relayCfg" :config="relayCfg" @changed="loadRelays" />
+
+        <AccessCard @changed="load" />
 
         <NCard size="small" :title="t('gateway.lan', { cidr: s.lan.cidr || s.lan.interface || '' })">
           <template #header-extra><span class="muted">{{ t('gateway.lanHint') }}</span></template>

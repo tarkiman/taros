@@ -14,6 +14,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"runtime"
 	"strings"
 	"syscall"
@@ -244,7 +245,18 @@ func runServer(args []string) {
 
 	// Location gateway monitoring (opt-in, read-only) — docs/04-features.md §4.18.
 	var gatewayMon *gateway.Monitor
+	var forwarder *gateway.Forwarder
 	if cfg.Gateway.Enabled {
+		// Beside quick-links.yaml: a directory the service can already write to.
+		var ferr error
+		forwarder, ferr = gateway.NewForwarder(filepath.Join(filepath.Dir(cfg.Dashboard.QuickLinksFile), "gateway-forwards.yaml"), slog.Default())
+		if ferr != nil {
+			// Starting empty would overwrite the file on the next save.
+			slog.Error("gateway: file penerus tidak terbaca, kontrol akses dimatikan", "err", ferr)
+			forwarder = nil
+		} else {
+			go forwarder.Run(ctx)
+		}
 		targets := make([]gateway.Target, 0, len(cfg.Gateway.Central))
 		for _, t := range cfg.Gateway.Central {
 			targets = append(targets, gateway.Target{Label: t.Label, Addr: t.Addr})
@@ -286,6 +298,7 @@ func runServer(args []string) {
 		BootLog:                   bootLedger,
 		Wifi:                      wifiClient,
 		Gateway:                   gatewayMon,
+		Forwarder:                 forwarder,
 		Sharing:                   sharingMgr,
 		Storage:                   storageMgr,
 		DiskAnalysisEnabled:       cfg.DiskAnalysis.Enabled,

@@ -144,6 +144,8 @@ type Deps struct {
 	// docs/04-features.md §4.18). nil when gateway.enabled is false — the
 	// endpoint then reports enabled:false so the page can explain how to turn it on.
 	Gateway *gateway.Monitor
+	// Forwarder runs the allow-listed TCP forwards; nil when Gateway is nil.
+	Forwarder *gateway.Forwarder
 
 	// Sharing manages Samba and reports on FTP for the File Sharing page
 	// (internal/sharing, docs/04-features.md §4.16). nil off Linux — the
@@ -244,6 +246,11 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/sharing/accounts/{name}/disabled", s.requireAuth(s.handleSharingAccountDisabled))
 	mux.HandleFunc("POST /api/sharing/accounts/{name}/delete", s.requireAuth(s.handleSharingAccountDelete))
 	mux.HandleFunc("GET /api/gateway/status", s.requireAuth(s.handleGatewayStatus))
+	mux.HandleFunc("GET /api/gateway/access", s.requireAuth(s.handleGatewayAccess))
+	mux.HandleFunc("PUT /api/gateway/access/forwards/{name}", s.requireAuth(s.handleGatewayForwardPut))
+	mux.HandleFunc("POST /api/gateway/access/forwards/{name}/delete", s.requireAuth(s.handleGatewayForwardDelete))
+	mux.HandleFunc("POST /api/gateway/access/protect", s.requireAuth(s.handleGatewayProtect))
+	mux.HandleFunc("POST /api/gateway/access/unprotect", s.requireAuth(s.handleGatewayUnprotect))
 	mux.HandleFunc("GET /api/gateway/relays", s.requireAuth(s.handleGatewayRelays))
 	mux.HandleFunc("POST /api/gateway/relays", s.requireAuth(s.handleGatewayRelayCreate))
 	mux.HandleFunc("POST /api/gateway/relays/test", s.requireAuth(s.handleGatewayRelayTest))

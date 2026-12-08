@@ -1899,9 +1899,25 @@ API (semua butuh login; 409 `gateway_disabled` bila gerbang mati): `GET /api/gat
 /api/gateway/relays/test`, `POST /api/gateway/scan` (satu pemindaian sekaligus),
 `POST /api/gateway/scan/streams`, `POST /api/gateway/rtsp-login` (dengan `password`).
 
-**Tahap berikutnya** (rencana, belum dibangun): (3) kendali akses — go2rtc diikat ke loopback dan
-TarOS yang membuka pintunya hanya untuk IP ZeroTier yang diizinkan, plus forward TCP untuk
-perangkat non-kamera di lokasi itu (halaman admin kamera, router, NAS); (4) integrasi NVR — token
+**Kendali akses (tahap 3).** Kartu **Kontrol akses** di halaman Gerbang. Setiap perubahan meminta
+password dashboard.
+
+- **Lindungi relay:** go2rtc dipindah dari semua alamat ke alamat `docker0` (mis. `172.17.0.1`) lalu
+  di-restart, dan TarOS membuka port yang sama di alamat ZeroTier **hanya untuk alamat di daftar
+  izin**. URL yang dipakai NVR tidak berubah. Sengaja bukan localhost: go2rtc tidak meminta password
+  RTSP dari localhost. Bila go2rtc tidak muncul di alamat baru, pengaturan lama dikembalikan.
+- Perlindungan **ditolak** bila: go2rtc tidak di perangkat ini, tidak ada ZeroTier atau `docker0`, login
+  RTSP belum dibuat, atau ada sumber `ffmpeg:`/`exec:` (mereka mengirim balik lewat `127.0.0.1`).
+- **Penerus ke perangkat LAN:** satu port TCP di alamat ZeroTier menuju `IP-privat:port`, dengan daftar
+  izin sendiri. Tujuan localhost, alamat publik, link-local, dan subnet ZeroTier ditolak.
+- Daftar izin berisi alamat satuan (bukan CIDR). Mengubahnya langsung memutus koneksi yang berjalan.
+- Disimpan di `gateway-forwards.yaml` di samping `quick-links.yaml`; gerbang tidak bisa dimatikan
+  selama masih ada penerus.
+
+Konsekuensi: **selama TarOS mati atau restart, sisi pusat tidak bisa mengambil siaran**; kolom penonton
+di tabel relay menampilkan alamat gerbang sendiri (alamat asli terlihat di kartu Kontrol akses).
+
+**Tahap berikutnya** (rencana, belum dibangun): (4) integrasi NVR — token
 API agar NVR bisa menambah kamera dari gerbang, memindai LAN lokasi lain, dan menerima password RTSP
 baru otomatis setelah rotasi.
 
