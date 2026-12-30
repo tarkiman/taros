@@ -79,7 +79,7 @@ func newWorld(t *testing.T) *world {
 	m.Now = func() time.Time { w.clock = w.clock.Add(5 * time.Second); return w.clock }
 	m.Statfs = func(string) (uint64, uint64, error) { return 1000, 400, nil }
 	m.Paths = Paths{Fstab: filepath.Join(w.dir, "fstab"), MountInfo: filepath.Join(w.dir, "mountinfo"), SysBlock: filepath.Join(w.dir, "sys/block"),
-		Passwd: filepath.Join(w.dir, "passwd"), Proc: filepath.Join(w.dir, "proc"), Dev: filepath.Join(w.dir, "dev")}
+		Passwd: filepath.Join(w.dir, "passwd"), Proc: filepath.Join(w.dir, "proc"), Dev: filepath.Join(w.dir, "dev"), SysClass: filepath.Join(w.dir, "sys/class")}
 	w.m = m
 	w.sync()
 	return w
@@ -235,7 +235,7 @@ func (w *world) Run(_ context.Context, name string, args ...string) (string, err
 		out := w.lsblkJSON()
 		w.mu.Unlock()
 		return out, nil
-	case "sync":
+	case "sync", "udevadm":
 		w.mu.Unlock()
 		return "", nil
 	case "blkid":
@@ -959,6 +959,7 @@ func TestFailedMountIsRememberedUntilReplugged(t *testing.T) {
 
 func TestFstabManagedDrivesAreLeftAlone(t *testing.T) {
 	w := newWorld(t)
+	w.m.SetFstabHeal(false) // these cover the manual Mount button; healing has its own tests
 	w.plug(flash())
 	w.plug(hdd())
 	w.fstab("UUID=1111-2222 /mnt/backup exfat defaults,nofail 0 0\n")
@@ -1005,6 +1006,7 @@ func TestFstabManagedDrivesAreLeftAlone(t *testing.T) {
 // line fstab already promises. See mountFstabLocked's doc comment.
 func TestMountingAnFstabVolumeRunsExactlyWhatFstabPromises(t *testing.T) {
 	w := newWorld(t)
+	w.m.SetFstabHeal(false) // these cover the manual Mount button; healing has its own tests
 	w.plug(hdd())
 	mp := filepath.Join(w.dir, "mnt", "backup")
 	os.MkdirAll(mp, 0o755)

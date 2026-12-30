@@ -68,12 +68,15 @@ func (m *Manager) Watch(ctx context.Context) {
 }
 
 func (m *Manager) tick(ctx context.Context) {
+	m.tickMu.Lock()
+	defer m.tickMu.Unlock()
 	fp := m.fingerprint()
 	m.stateMu.Lock()
 	changed := fp != m.lastFP || m.pending
 	m.lastFP, m.pending = fp, false
 	m.stateMu.Unlock()
 	if !changed {
+		m.healDue(ctx) // retries of fstab drives are due by time, not by change
 		return
 	}
 	m.invalidate()
@@ -129,7 +132,7 @@ func (m *Manager) tick(ctx context.Context) {
 	// by somebody (a terminal, another tool). That is a decision, not something to undo.
 	for path, p := range current {
 		mounted := p.State == StateMounted || p.State == StateMountedRO
-		if m.wasMounted[path] && p.State == StateUnmounted {
+		if m.wasMounted[path] && (p.State == StateUnmounted || p.State == StateFstab) {
 			m.unmountedByUser[path] = true
 		}
 		m.wasMounted[path] = mounted
@@ -140,6 +143,7 @@ func (m *Manager) tick(ctx context.Context) {
 		}
 	}
 	m.stateMu.Unlock()
+	m.setHealCandidates(current)
 	for _, e := range events {
 		m.emit(e)
 	}
@@ -151,7 +155,13 @@ func (m *Manager) tick(ctx context.Context) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.cleanStale(ctx, devs)
+	healed := m.healLocked(ctx)
 	if !m.Store.Get().AutoMount {
+		if healed {
+			m.stateMu.Lock()
+			m.lastFP = m.fingerprint()
+			m.stateMu.Unlock()
+		}
 		return
 	}
 	m.stateMu.Lock()
@@ -164,7 +174,7 @@ func (m *Manager) tick(ctx context.Context) {
 	for _, f := range fresh {
 		isFresh[f] = true
 	}
-	acted := false
+	acted := healed
 	for _, d := range disks {
 		for _, p := range d.Partitions {
 			if p.State != StateUnmounted || p.FSType == "" || isFresh[p.Path] || byUser[p.Path] {

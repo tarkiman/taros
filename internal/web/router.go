@@ -227,6 +227,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/storage/eject", s.requireAuth(s.handleStorageEject))
 	mux.HandleFunc("POST /api/storage/ignore", s.requireAuth(s.handleStorageIgnore))
 	mux.HandleFunc("POST /api/storage/settings", s.requireAuth(s.handleStorageSettings))
+	mux.HandleFunc("POST /api/storage/rescan", s.requireAuth(s.handleStorageRescan))
+	mux.HandleFunc("GET /api/storage/stale-containers", s.requireAuth(s.handleStorageStaleContainers))
 	mux.HandleFunc("GET /api/sharing/status", s.requireAuth(s.handleSharingStatus))
 	mux.HandleFunc("GET /api/sharing/folders", s.requireAuth(s.handleSharingFolders))
 	mux.HandleFunc("POST /api/sharing/smb/adopt", s.requireAuth(s.handleSharingAdopt))

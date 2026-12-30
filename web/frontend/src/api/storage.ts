@@ -40,6 +40,7 @@ export interface StorageDisk {
 export interface StorageSettings {
   autoMount: boolean
   noExec: boolean
+  noFstabHeal: boolean // true = do not re-mount /etc/fstab drives that appear after boot
   ignored: string[]
 }
 
@@ -62,4 +63,23 @@ export const storageApi = {
   ignore: (device: string, ignore: boolean) => api.post<{ ok: boolean }>('/api/storage/ignore', { device, ignore }),
   settings: (autoMount: boolean, noExec: boolean, password: string) =>
     api.post<{ ok: boolean }>('/api/storage/settings', { autoMount, noExec, password }),
+  // Needs no password: it only repeats what /etc/fstab already says.
+  setFstabHeal: (settings: StorageSettings, on: boolean) =>
+    api.post<{ ok: boolean }>('/api/storage/settings', { autoMount: settings.autoMount, noExec: settings.noExec, password: '', fstabHeal: on }),
+  rescan: () => api.post<RescanReport>('/api/storage/rescan'),
+  staleContainers: () => api.get<{ containers: StaleContainer[] }>('/api/storage/stale-containers'),
+}
+
+export interface RescanReport {
+  hosts: number
+  udev: boolean
+  found: number
+  mounted: number
+  drives: number
+}
+
+export interface StaleContainer {
+  id: string
+  name: string
+  binds: { source: string; destination: string; mountPoint: string }[]
 }

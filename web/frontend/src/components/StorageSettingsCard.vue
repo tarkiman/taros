@@ -39,6 +39,15 @@ async function apply(autoMount: boolean, noExec: boolean, password: string) {
   }
 }
 
+async function setHeal(on: boolean) {
+  try {
+    await storageApi.setFstabHeal(settings.value!, on)
+    await store.refresh()
+  } catch (e) {
+    message.error(e instanceof ApiError ? e.message : t('storage.failed'))
+  }
+}
+
 function change(next: { autoMount: boolean; noExec: boolean }) {
   const cur = settings.value
   if (!cur) return
@@ -72,6 +81,11 @@ const blockedText = computed(() => {
       <span>{{ t('storage.noExec') }}</span>
     </div>
     <p class="muted small">{{ t('storage.noExecHint') }}</p>
+    <div class="row">
+      <NSwitch :value="!settings.noFstabHeal" size="small" :disabled="!status.canMount" @update:value="setHeal" />
+      <span>{{ t('storage.fstabHeal') }}</span>
+    </div>
+    <p class="muted small">{{ t('storage.fstabHealHint') }}</p>
     <p class="muted small">{{ t('storage.where', { base: status.mountBase, owner: status.owner }) }}</p>
 
     <NModal :show="!!pending" preset="card" style="max-width: 440px" :title="t('storage.confirmTitle')" :closable="!busy" :mask-closable="false" @update:show="(v: boolean) => !v && !busy && (pending = null)">

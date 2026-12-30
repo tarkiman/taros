@@ -1781,6 +1781,27 @@ UI; drive yang harus siap **sebelum** Docker/Samba start tetap paling benar lewa
 berjalan setelah TarOS start — persis kasus SMB race di host ini); eject USB fisik, hub bertenaga, dan
 pencabutan tanpa eject baru teruji lewat simulasi (kernel ini tak punya emulator USB).
 
+### Drive yang muncul terlambat (mount ulang, pindai ulang)
+
+Setelah listrik padam, dock atau disk USB kadang baru muncul menit-menit setelah boot, atau tidak
+muncul sama sekali sampai Pi di-reboot. fstab hanya mencoba sekali saat boot (`nofail`), jadi drive
+yang telat dibiarkan tidak ter-mount.
+
+- **Mount ulang otomatis (default nyala; Settings > Drive eksternal):** drive yang tercantum di
+  `/etc/fstab`, sudah terdeteksi tapi belum ter-mount, di-mount dengan `mount <target fstab>`: baris
+  yang sama dengan yang dijanjikan fstab. Percobaan diulang 10 d, 30 d, 2 m, 5 m, 10 m lalu
+  menyerah sampai drive dicolok ulang, Mount ditekan, atau Pindai ulang dipakai. Drive baru ditunggu 20
+  detik (systemd mungkin sedang me-mount), dan drive yang **di-unmount sengaja** (mis. untuk `fsck`)
+  tidak di-mount balik. Drive yang tidak ada di fstab tidak pernah disentuh oleh fitur ini.
+- **Pindai ulang:** tombol di kartu Drive (juga saat tidak ada drive terdeteksi). Menulis `- - -` ke
+  `scan` tiap host SCSI `usb-storage`, menjalankan `udevadm trigger --subsystem-match=block` + `settle`,
+  melupakan "menyerah" sebelumnya, lalu menjalankan siklus deteksi/mount dua kali. Tidak bisa
+  memunculkan perangkat yang tidak pernah di-enumerasi bus USB (itu butuh daya/kabel dicek, atau reboot).
+- **Container yang melihat folder kosong:** container yang mem-bind-mount folder drive hanya melihat
+  isinya bila drive sudah ter-mount saat container mulai (bind mount `rprivate`). TarOS membandingkan
+  device mount di host dengan yang dilihat container (`/proc/<pid>/mountinfo`), menampilkan peringatan
+  dengan tombol **Restart**, dan tidak me-restart apa pun sendiri. Hanya terdeteksi untuk bind ke
+  folder yang tepat berada di mount drive, bukan folder induk yang berisi drive.
 
 ## 4.18 Gerbang Lokasi (pemantauan & kelola relay ke server pusat)
 

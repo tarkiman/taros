@@ -340,6 +340,7 @@ func (m *Manager) mountFstabLocked(ctx context.Context, p Partition) error {
 	m.stateMu.Lock()
 	delete(m.failed, p.Path)
 	delete(m.unmountedByUser, p.Path)
+	delete(m.heal, p.Path)
 	m.wasMounted[p.Path] = true
 	// ntfs-3g can fall back to read-only on its own (dirty/hibernated volume) and
 	// only says so on stderr — same detection as TarOS's own mounts use.
