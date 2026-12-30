@@ -2332,6 +2332,15 @@ Penerus TCP ber-daftar-izin di alamat ZeroTier dan tombol **Lindungi relay** (go
 (protect, 401 tanpa password, unprotect, rollback; sumber `ffmpeg:` terbukti rusak bila RTSP bukan di
 localhost, maka ditolak), dan end-to-end browser 390 px. Belum diuji di `pipit` maupun dengan NVR asli.
 
+### Drive: mount ulang otomatis, pindai ulang, container basi
+
+Dipicu drive USB yang tidak terbaca/ter-mount setelah listrik padam. Diuji: unit (mount otomatis
+setelah grace, backoff lalu menyerah, tidak membatalkan unmount sengaja, saklar, pindai ulang hanya
+menyentuh host `usb-storage`, deteksi bind basi), dan **nyata di Pi**: 8 container asli tanpa false
+positive, container uji dengan folder di-mount setelah container jalan terdeteksi lalu bersih setelah
+restart, sintaks `udevadm` valid (`--dry-run`). Belum diuji: tombol Pindai ulang dan mount ulang pada
+drive USB asli yang telat/putus (Pi produksi).
+
 ## Fase 6 — Opsional / Masa Depan (di luar scope awal)
 
 Tidak dikerjakan kecuali kebutuhan berubah — dicatat di sini supaya keputusan arsitektur

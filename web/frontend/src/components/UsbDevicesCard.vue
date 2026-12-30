@@ -3,9 +3,10 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { NAlert, NButton, NCard, NIcon, NPopconfirm, NTag, useMessage } from 'naive-ui'
-import { HardDrive, Usb } from '@lucide/vue'
+import { HardDrive, RefreshCw, Usb } from '@lucide/vue'
 import { ApiError } from '../api/client'
-import { storageApi, type StorageDisk, type StoragePartition } from '../api/storage'
+import { storageApi, type StaleContainer, type StorageDisk, type StoragePartition } from '../api/storage'
+import { dockerApi } from '../api/docker'
 import { useStorageStore } from '../stores/storage'
 import { formatBytes } from '../utils/format'
 
@@ -44,6 +45,54 @@ async function run(key: string, fn: () => Promise<unknown>, okMsg: string) {
   }
 }
 
+// Rescan: ask the kernel to look for disks again, then mount what shows up.
+const rescanning = ref(false)
+async function rescan() {
+  rescanning.value = true
+  problem.value = ''
+  try {
+    const r = await storageApi.rescan()
+    if (r.mounted > 0) message.success(t('storage.rescan.mounted', { n: r.mounted }))
+    else if (r.found > 0) message.success(t('storage.rescan.found', { n: r.found }))
+    else message.info(t('storage.rescan.nothing'))
+  } catch (e) {
+    message.error(e instanceof ApiError ? e.message : t('storage.failed'))
+  } finally {
+    rescanning.value = false
+    await store.refresh()
+    await loadStale()
+  }
+}
+
+// Containers that started before a drive was mounted still see the empty folder.
+const stale = ref<StaleContainer[]>([])
+const restarting = ref('')
+let staleTimer: ReturnType<typeof setInterval> | undefined
+async function loadStale() {
+  try {
+    stale.value = (await storageApi.staleContainers()).containers
+  } catch {
+    stale.value = []
+  }
+}
+async function restartStale(c: StaleContainer) {
+  restarting.value = c.id
+  try {
+    await dockerApi.containerAction(c.id, 'restart')
+    message.success(t('storage.stale.restarted', { name: c.name }))
+  } catch (e) {
+    message.error(e instanceof ApiError ? e.message : t('storage.failed'))
+  } finally {
+    restarting.value = ''
+    await loadStale()
+  }
+}
+onMounted(() => {
+  void loadStale()
+  staleTimer = setInterval(() => !document.hidden && void loadStale(), 15000)
+})
+onBeforeUnmount(() => clearInterval(staleTimer))
+
 const mount = (p: StoragePartition) => run(p.path, () => storageApi.mount(p.path), t('storage.mounted'))
 const unmount = (p: StoragePartition) => run(p.path, () => storageApi.unmount(p.path), t('storage.unmounted'))
 const eject = (d: StorageDisk) => run(d.path, () => storageApi.eject(d.path), t('storage.ejected'))
@@ -65,10 +114,27 @@ const blockedText = computed(() => {
 </script>
 
 <template>
-  <NCard v-if="status?.supported && disks.length > 0" :title="t('storage.title')" class="section">
+  <!-- Also shown with no drives while TarOS may mount: that is exactly when Rescan is needed. -->
+  <NCard v-if="status?.supported && (disks.length > 0 || canAct)" :title="t('storage.title')" class="section">
     <template #header-extra>
-      <NIcon :component="Usb" size="18" />
+      <NButton v-if="canAct" size="tiny" :loading="rescanning" :title="t('storage.rescan.hint')" @click="rescan">
+        <template #icon><NIcon :component="RefreshCw" /></template>
+        {{ t('storage.rescan.button') }}
+      </NButton>
+      <NIcon v-else :component="Usb" size="18" />
     </template>
+    <NAlert v-for="c in stale" :key="c.id" type="warning" :show-icon="false" class="gap">
+      <div class="stale">
+        <span>{{ t('storage.stale.text', { name: c.name, paths: [...new Set(c.binds.map((b) => b.mountPoint))].join(', ') }) }}</span>
+        <NPopconfirm @positive-click="restartStale(c)">
+          <template #trigger>
+            <NButton size="tiny" type="warning" :loading="restarting === c.id">{{ t('storage.stale.restart') }}</NButton>
+          </template>
+          {{ t('storage.stale.confirm', { name: c.name }) }}
+        </NPopconfirm>
+      </div>
+    </NAlert>
+    <p v-if="disks.length === 0" class="note">{{ t('storage.rescan.empty') }}</p>
     <NAlert v-if="!canAct && blockedText" type="warning" :show-icon="false" class="gap">{{ blockedText }}</NAlert>
     <NAlert v-if="problem" type="error" :show-icon="false" closable class="gap" @close="problem = ''">{{ problem }}</NAlert>
 
@@ -110,6 +176,7 @@ const blockedText = computed(() => {
           <p v-else-if="p.state === 'unsupported'" class="note">{{ reasonText(p) }}</p>
           <p v-else-if="p.state === 'failed'" class="note err">{{ p.error }}</p>
           <template v-else-if="p.state === 'fstab'">
+            <p v-if="status?.settings && !status.settings.noFstabHeal" class="note">{{ t('storage.healNote') }}</p>
             <p class="note">{{ p.fstabMountPoint ? t('storage.fstabNoteWithPath', { path: p.fstabMountPoint }) : t('storage.fstabNote') }}</p>
             <p v-if="p.error" class="note err">{{ p.error }}</p>
           </template>
@@ -148,4 +215,5 @@ const blockedText = computed(() => {
 .note.warn { color: var(--warning, #f0a020); }
 .note.err { color: var(--error, #d03050); }
 .btns { display: flex; gap: 6px; flex-wrap: wrap; }
+.stale { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: space-between; }
 </style>

@@ -19,6 +19,9 @@ type Settings struct {
 	AutoMount bool `yaml:"autoMount" json:"autoMount"`
 	// NoExec: mount with noexec (programs on the drive cannot be run from it).
 	NoExec bool `yaml:"noExec" json:"noExec"`
+	// NoFstabHeal: do not re-mount /etc/fstab drives that appear after boot (on by default,
+	// hence the negative name: an existing storage.yaml without the key stays on).
+	NoFstabHeal bool `yaml:"noFstabHeal,omitempty" json:"noFstabHeal"`
 	// Ignored: volume ids (UUIDs) that are never mounted automatically.
 	Ignored []string `yaml:"ignored,omitempty" json:"ignored"`
 	// Names: volume id → the directory name it is mounted under, kept so a drive

@@ -2,8 +2,10 @@ package web
 
 import (
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
+	"os"
 	"strings"
 	"time"
 
@@ -125,6 +127,9 @@ type storageSettingsReq struct {
 	AutoMount bool   `json:"autoMount"`
 	NoExec    bool   `json:"noExec"`
 	Password  string `json:"password"`
+	// FstabHeal switches the automatic re-mount of /etc/fstab drives; nil leaves it.
+	// It repeats what fstab already says, so it never needs the password.
+	FstabHeal *bool `json:"fstabHeal"`
 }
 
 // handleStorageSettings: turning auto-mount ON, or noexec OFF, makes TarOS more
@@ -142,6 +147,73 @@ func (s *Server) handleStorageSettings(w http.ResponseWriter, r *http.Request) {
 		storageErr(w, err)
 		return
 	}
+	if req.FstabHeal != nil {
+		if err := s.deps.Storage.SetFstabHeal(*req.FstabHeal); err != nil {
+			storageErr(w, err)
+			return
+		}
+	}
 	slog.Info("storage: pengaturan diubah", "autoMount", req.AutoMount, "noExec", req.NoExec, "by", sessionFromContext(r.Context()).Username)
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+// handleStorageRescan asks the kernel to look for disks again and mounts what shows up
+// (docs/04-features.md §4.17). Routine, like Mount, so it needs only the session.
+func (s *Server) handleStorageRescan(w http.ResponseWriter, r *http.Request) {
+	if !s.requireStorage(w) {
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 60*time.Second)
+	defer cancel()
+	rep, err := s.deps.Storage.Rescan(ctx)
+	if err != nil {
+		slog.Warn("storage: pindai ulang ditolak", "err", err, "by", sessionFromContext(r.Context()).Username)
+		storageErr(w, err)
+		return
+	}
+	slog.Info("storage: pindai ulang oleh pengguna", "by", sessionFromContext(r.Context()).Username)
+	writeJSON(w, http.StatusOK, rep)
+}
+
+type staleContainer struct {
+	ID    string              `json:"id"`
+	Name  string              `json:"name"`
+	Binds []storage.StaleBind `json:"binds"`
+}
+
+// handleStorageStaleContainers lists running containers that bind-mount a folder of a
+// drive which was mounted after they started, so they still see the empty folder
+// underneath. Restarting them (the ordinary container restart) fixes it.
+func (s *Server) handleStorageStaleContainers(w http.ResponseWriter, r *http.Request) {
+	out := []staleContainer{}
+	if !s.deps.DockerEnabled || s.deps.Docker == nil {
+		writeJSON(w, http.StatusOK, map[string]any{"containers": out})
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 15*time.Second)
+	defer cancel()
+	list, err := s.deps.Docker.RunningBinds(ctx)
+	if err != nil {
+		writeJSON(w, http.StatusOK, map[string]any{"containers": out})
+		return
+	}
+	host, err := os.ReadFile("/proc/self/mountinfo")
+	if err != nil {
+		writeJSON(w, http.StatusOK, map[string]any{"containers": out})
+		return
+	}
+	for _, c := range list {
+		info, err := os.ReadFile(fmt.Sprintf("/proc/%d/mountinfo", c.Pid))
+		if err != nil {
+			continue // not root, or the container just stopped
+		}
+		binds := make([]storage.Bind, 0, len(c.Binds))
+		for _, b := range c.Binds {
+			binds = append(binds, storage.Bind{Source: b[0], Destination: b[1]})
+		}
+		if stale := storage.StaleBinds(string(host), string(info), binds); len(stale) > 0 {
+			out = append(out, staleContainer{ID: c.ID, Name: c.Name, Binds: stale})
+		}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"containers": out})
 }

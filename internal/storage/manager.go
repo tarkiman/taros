@@ -28,12 +28,12 @@ type Config struct {
 
 // Paths are the system files read; tests point them at fixtures.
 type Paths struct {
-	Fstab, MountInfo, SysBlock, Passwd, Proc, Dev string
+	Fstab, MountInfo, SysBlock, Passwd, Proc, Dev, SysClass string
 }
 
 // DefaultPaths are the real ones.
 func DefaultPaths() Paths {
-	return Paths{Fstab: "/etc/fstab", MountInfo: "/proc/self/mountinfo", SysBlock: "/sys/block", Passwd: "/etc/passwd", Proc: "/proc", Dev: "/dev"}
+	return Paths{Fstab: "/etc/fstab", MountInfo: "/proc/self/mountinfo", SysBlock: "/sys/block", Passwd: "/etc/passwd", Proc: "/proc", Dev: "/dev", SysClass: "/sys/class"}
 }
 
 // Manager scans for external drives and mounts/unmounts them.
@@ -66,6 +66,10 @@ type Manager struct {
 	// they are not mounted again by themselves until unplugged and replugged.
 	unmountedByUser map[string]bool
 	wasMounted      map[string]bool // last look: mounted (by anyone)
+	// fstab self-heal (heal.go): drives waiting for their fstab mount, and retry state.
+	healCands []Partition
+	heal      map[string]*healState
+	tickMu    sync.Mutex // one tick at a time (the loop and Rescan both run ticks)
 	// cache of the last snapshot, so a dashboard polling every few seconds does not
 	// fork lsblk each time.
 	cache   Status
@@ -89,7 +93,7 @@ func New(cfg Config, store *Store) *Manager {
 		LookPath: lookPath,
 		Now:      time.Now,
 		Statfs:   statfs,
-		failed:   map[string]string{}, firstSeen: map[string]time.Time{}, present: map[string]bool{}, roNotes: map[string]string{}, probes: map[string]probeResult{}, unmountedByUser: map[string]bool{}, wasMounted: map[string]bool{},
+		failed:   map[string]string{}, firstSeen: map[string]time.Time{}, present: map[string]bool{}, roNotes: map[string]string{}, probes: map[string]probeResult{}, unmountedByUser: map[string]bool{}, wasMounted: map[string]bool{}, heal: map[string]*healState{},
 	}
 }
 
