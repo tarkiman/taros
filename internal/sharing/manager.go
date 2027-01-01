@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"net"
 	"os"
 	"os/user"
@@ -153,7 +154,18 @@ func (m *Manager) ownerFor(s Share) (string, string, error) {
 // apply renders the model, has Samba validate it against *copies*, checks that
 // the effective configuration says what we meant, and only then swaps the live
 // files. On any failure the live files are exactly as they were.
-func (m *Manager) apply(ctx context.Context, mdl Model, st SMBStatus) error {
+func (m *Manager) apply(ctx context.Context, full Model, st SMBStatus) error {
+	// A share whose folder is gone (drive unplugged or removed) cannot be served, but
+	// it must not block saving or deleting the others. It stays in the stored model —
+	// it comes back by itself when the folder does — and is just left out of smb.conf.
+	mdl := full
+	mdl.Shares = nil
+	for _, s := range full.Shares {
+		if _, err := m.Owner(s.Path); errors.Is(err, fs.ErrNotExist) {
+			continue
+		}
+		mdl.Shares = append(mdl.Shares, s)
+	}
 	dir := m.dir()
 	globalTxt := RenderGlobal(mdl)
 	sharesTxt, err := RenderShares(mdl, m.ownerFor)

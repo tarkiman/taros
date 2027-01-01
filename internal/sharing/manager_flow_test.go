@@ -550,3 +550,42 @@ func TestUnadoptRestoresAnAwkwardOriginalExactly(t *testing.T) {
 		t.Errorf("not byte-exact:\n%q\n%q", awkward, got)
 	}
 }
+
+// A share whose folder has disappeared (drive unplugged) must not stop the user
+// from saving a new share or deleting the dead ones, and it must come back on its own.
+func TestShareWithMissingFolderDoesNotBlockOthers(t *testing.T) {
+	r := newRig(t)
+	r.adopt()
+	r.account("alice")
+	for _, n := range []string{"old1", "old2"} {
+		if err := r.m.SaveShare(bg, r.shareOf(n, Access{"alice", "rw"}), ""); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// The two folders vanish.
+	for _, n := range []string{"old1", "old2"} {
+		if err := os.RemoveAll(filepath.Join(r.data, n)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// A new share can be saved; the dead ones stay in the model but out of smb.
+	if err := r.m.SaveShare(bg, r.shareOf("fresh", Access{"alice", "rw"}), ""); err != nil {
+		t.Fatalf("save with dead shares around: %v", err)
+	}
+	live := r.read(filepath.Join(r.dir, managedSharesFile))
+	if !strings.Contains(live, "[fresh]") || strings.Contains(live, "[old1]") || strings.Contains(live, "[old2]") {
+		t.Errorf("live:\n%s", live)
+	}
+	if len(r.store.Get().Shares) != 3 {
+		t.Errorf("model lost a share: %+v", r.store.Get().Shares)
+	}
+	// And they can be deleted.
+	for _, n := range []string{"old1", "old2"} {
+		if err := r.m.DeleteShare(bg, n); err != nil {
+			t.Fatalf("delete %s: %v", n, err)
+		}
+	}
+	if got := r.store.Get().Shares; len(got) != 1 || got[0].Name != "fresh" {
+		t.Errorf("model = %+v", got)
+	}
+}

@@ -2,7 +2,9 @@ package sharing
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"io/fs"
 	"net"
 	"os"
 	"path/filepath"
@@ -103,6 +105,11 @@ func (m *Manager) planFTP(mdl Model, st FTPStatus, oldConf string) (ftpPlan, err
 			continue
 		}
 		u, _, err := m.ownerFor(Share{Path: a.FTP.Path, RunAs: a.FTP.RunAs})
+		if a.FTP.RunAs == "" && errors.Is(err, fs.ErrNotExist) {
+			// Its folder is gone (drive unplugged): nobody can log in to it anyway, and it
+			// must not stop other FTP changes. It stays in the model and returns with the folder.
+			continue
+		}
 		if err != nil {
 			return ftpPlan{}, fmt.Errorf("account %q: %w", a.Name, err)
 		}
