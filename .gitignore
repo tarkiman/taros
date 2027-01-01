@@ -16,3 +16,6 @@ scripts/codemirror-build/node_modules/
 # Vue frontend (web/frontend) — same rule: web/frontend/dist/ IS committed
 # (that's what go:embed ships), node_modules isn't. See docs/03-tech-stack.md.
 web/frontend/node_modules/
+
+# Local scratch: device notes and credentials — never commit
+/.local/

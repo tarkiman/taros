@@ -1656,6 +1656,13 @@ layanan, menonaktifkan akun, dan mencabut akses FTP sebuah akun (hanya mengurang
   hilang), tampilan ponsel 390px, id/en, serta keadaan "belum terpasang" dan "bukan root". Di Pi asli
   hanya **dibaca** (tanpa root).
 
+### Share atau akun FTP yang foldernya hilang
+
+Kalau drive dicabut atau dihapus sehingga folder sebuah share (atau folder akun FTP) tidak ada lagi, share/akun
+itu **tidak lagi ikut ditulis ke smb.conf / berkas vsftpd** — tetapi tetap ada di daftar TarOS, jadi tetap bisa
+dihapus, dan kembali aktif sendiri begitu foldernya ada lagi. Sebelumnya satu share yang folder-nya hilang
+membuat **semua** simpan dan hapus gagal (`stat …: no such file or directory`).
+
 ### Batas jujur
 
 Samba yang dikelola hanya **standalone**; FTP hanya **vsftpd** (bukan proftpd/pure-ftpd); satu akun FTP =

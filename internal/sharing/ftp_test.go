@@ -684,3 +684,23 @@ func TestFTPBlockedReasons(t *testing.T) {
 		t.Errorf("proftpd owns port 21: %q", got)
 	}
 }
+
+// An FTP account whose folder has vanished must not stop other FTP changes, and can be deleted.
+func TestFTPAccountWithMissingFolderDoesNotBlockOthers(t *testing.T) {
+	r := newFTPRig(t, r0(t))
+	r.adoptFTP()
+	r.ftpAccount("gone", "media", "rw")
+	if err := os.RemoveAll(filepath.Join(r.data, "media")); err != nil {
+		t.Fatal(err)
+	}
+	r.ftpAccount("family", "docs", "rw") // another account can still be set up
+	if fileExists(filepath.Join(r.vdir, "taros-users", "gone")) {
+		t.Error("an account with no folder must not get a login file")
+	}
+	if !fileExists(filepath.Join(r.vdir, "taros-users", "family")) {
+		t.Error("the healthy account lost its login file")
+	}
+	if err := r.m.DeleteAccount(context.Background(), "gone"); err != nil {
+		t.Fatalf("delete: %v", err)
+	}
+}

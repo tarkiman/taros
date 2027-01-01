@@ -184,7 +184,12 @@ func newRig(t *testing.T) *rig {
 	m := NewManager(det, store, PathPolicy{Roots: []string{data}})
 	m.Run = sy
 	m.Users = &shadowUsers{run: sy, nologin: "/usr/sbin/nologin"}
-	m.Owner = func(string) (Owner, error) { return Owner{User: "tarkiman", Group: "tarkiman", UID: 1000}, nil }
+	m.Owner = func(p string) (Owner, error) {
+		if _, err := os.Stat(p); err != nil { // like the real OwnerOf: a missing folder is an error
+			return Owner{}, err
+		}
+		return Owner{User: "tarkiman", Group: "tarkiman", UID: 1000}, nil
+	}
 	m.LookupUser = func(n string) (int, string, error) {
 		if n == "root" {
 			return 0, "root", nil
